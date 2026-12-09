@@ -1,7 +1,9 @@
 """Number platform for Deye Cloud."""
 
 import logging
+import voluptuous as vol
 
+from homeassistant.helpers import config_validation as cv, entity_platform
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EntityCategory
@@ -155,7 +157,15 @@ async def async_setup_entry(
             min_value=0, max_value=100, step=1,
         ),
     ]
-
+    platform = entity_platform.async_get_current_platform()
+    platform.async_register_entity_service(
+        "set_grid_peak_shaving",
+        {
+            vol.Required("enabled"): cv.boolean,
+            vol.Optional("power"): vol.All(vol.Coerce(int), vol.Range(min=0, max=20000)),
+        },
+        "async_set_peak_shaving",
+    )
     async_add_entities(entities)
 
 
@@ -314,6 +324,16 @@ class DeyeGridPeakShavingPowerNumber(_DeyeInverterNumberBase):
     @property
     def native_value(self) -> float | None:
         return self._value
+
+    async def async_set_peak_shaving(self, enabled: bool, power: int | None = None) -> None:
+        """Enable/disable grid peak shaving. Power is required by the API."""
+        send_power = power if power is not None else int(self._value or 4000)
+        await self.coordinator.api.control_grid_peak_shaving(
+            self._device_sn, "on" if enabled else "off", send_power
+        )
+        if power is not None:
+            self._value = power
+            self.async_write_ha_state()
 
     async def async_set_native_value(self, value: float) -> None:
         try:
