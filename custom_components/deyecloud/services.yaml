@@ -1,0 +1,23 @@
+set_grid_peak_shaving:
+  name: Set grid peak shaving
+  description: Turn grid peak shaving on or off, optionally with a new power limit.
+  target:
+    entity:
+      integration: deyecloud
+      domain: number
+  fields:
+    enabled:
+      name: Enabled
+      required: true
+      selector:
+        boolean:
+    power:
+      name: Power limit
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 20000
+          step: 100
+          unit_of_measurement: W
+          mode: box
